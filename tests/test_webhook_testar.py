@@ -1,9 +1,12 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+import requests
 
-from core.views import _url_webhook_permitida
+from django.contrib.auth import get_user_model
+from django.test import RequestFactory, SimpleTestCase, TestCase
+
+from core.views import WebhookTestarView, _url_webhook_permitida
 
 PUBLICO = [(2, 1, 6, "", ("52.1.2.3", 443))]
 
@@ -47,3 +50,21 @@ class PaginaWebhookTests(TestCase):
 
         self.assertContains(resposta, "btn-testar-webhook")
         self.assertContains(resposta, "Exemplo do corpo enviado")
+
+
+@patch("core.views.socket.getaddrinfo", return_value=PUBLICO)
+class WebhookTestarLogTests(SimpleTestCase):
+    def test_falha_nao_loga_url_nem_token(self, _dns):
+        url = "https://prod-1.westus.logic.azure.com/workflows/x?sig=TOKEN-SECRETO"
+        request = RequestFactory().post("/webhook/testar/", {"webhook_url": url})
+        request.user = SimpleNamespace(is_authenticated=True)
+        erro = requests.ConnectionError(f"falhou em {url}")
+
+        with patch("core.views.requests.post", side_effect=erro):
+            with self.assertLogs("core.views", level="WARNING") as logs:
+                resposta = WebhookTestarView.as_view()(request)
+
+        saida = "\n".join(logs.output)
+        self.assertNotIn("TOKEN-SECRETO", saida)
+        self.assertIn("prod-1.westus.logic.azure.com", saida)
+        self.assertEqual(resposta.status_code, 200)

@@ -295,6 +295,11 @@ class WebhookTestarView(LoginRequiredMixin, View):
             resposta = requests.post(url, json=payload, timeout=5, allow_redirects=False)
             resposta.raise_for_status()
             return JsonResponse({"ok": True, "status_code": resposta.status_code})
-        except requests.RequestException:
-            logger.exception("falha ao testar webhook (usuario=%s)", request.user)
+        except requests.RequestException as exc:
+            # sem traceback nem str(exc): a URL do webhook (com token na query)
+            # vem na mensagem da exceção e não pode ir pro log.
+            logger.warning(
+                "falha ao testar webhook (usuario=%s, host=%s): %s",
+                request.user, urlparse(url).hostname, type(exc).__name__,
+            )
             return JsonResponse({"ok": False, "erro": "Não foi possível conectar -- verifique a URL e tente de novo."})
