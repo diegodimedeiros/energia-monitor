@@ -1,0 +1,51 @@
+# ambiente/segredo -- nunca entram na imagem
+.venv/
+.env
+.env.*
+.git/
+# backups, chaves e dumps nunca vão para a imagem
+*.bak
+*.bak-*
+*.pem
+*.key
+*.crt
+*.sql
+*.sql.gz
+*.dump
+secrets/
+/_backup_legado/
+/.wrangler/
+node_modules/
+
+# gerado em runtime, não em build
+__pycache__/
+*.pyc
+*.sqlite3
+/media/
+/staticfiles/
+celerybeat-schedule*
+
+# artefatos de teste/cobertura -- ferramenta, não código de aplicação
+.pytest_cache/
+.coverage
+htmlcov/
+
+# editor/SO -- preferência de cada máquina, nunca do projeto
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# referência/tooling/documentação -- lidos por gente e por mim (Claude),
+# nunca pela aplicação em runtime; tabler-dev/ sozinho já são 54M (repo
+# fonte do Tabler completo, os assets que o projeto usa de verdade já
+# estão vendorizados e versionados em static/). docker-compose*.yml é
+# orquestração do host (Postgres/Redis locais), nunca copiado pra imagem.
+/tabler-dev/
+/docs/
+/.docs/
+/.superpowers/
+/*.md
+/license
+/docker-compose*.yml

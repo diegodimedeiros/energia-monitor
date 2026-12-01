@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% comment %}
+  Exportação em PDF, XLSX ou CSV (zip) (ver ExportView em core/urls.py).
+{% endcomment %}
+{% block title %}Export{% endblock %}
+{% block page_title %}Export{% endblock %}
+
+{% block content %}
+<div class="row row-deck row-cards">
+  <div class="col-12 col-lg-8 mx-auto">
+    <div class="w-100">{# row-deck faz os filhos da coluna virarem flex: um invólucro mantém abas, formulário e resultado empilhados #}
+    {% include "painel/_export_abas.html" with aba="dados" %}
+    <form class="card" method="get" novalidate>
+      <div class="card-header">
+        <h3 class="card-title">Exportar dados</h3>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-12 mb-3">
+            <label class="form-label" for="id_medidor">Medidor</label>
+            <select class="form-select" id="id_medidor" name="medidor" required>
+              {% for medidor in medidores_ativos %}
+                <option value="{{ medidor.medidor_id }}" {% if form.medidor == medidor.medidor_id %}selected{% endif %}>{{ medidor.nome_local }}</option>
+              {% empty %}
+                <option value="" disabled selected>Nenhum medidor ativo</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 mb-3">
+            <label class="form-label" for="id_formato">Formato</label>
+            <select class="form-select" id="id_formato" name="formato">
+              <option value="pdf" {% if formato == "pdf" %}selected{% endif %}>PDF — relatório com gráficos</option>
+              <option value="xlsx" {% if formato == "xlsx" %}selected{% endif %}>XLSX — todas as linhas, uma aba por tipo</option>
+              <option value="csv" {% if formato == "csv" %}selected{% endif %}>CSV (.zip) — todas as linhas, um arquivo por tipo</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_inicio">Data/hora inicial</label>
+            <input type="datetime-local" class="form-control" id="id_inicio" name="inicio" value="{{ form.inicio }}" required>
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_fim">Data/hora final</label>
+            <input type="datetime-local" class="form-control" id="id_fim" name="fim" value="{{ form.fim }}" required>
+          </div>
+          <div class="col-12 mb-3">
+            <div class="form-hint">Período máximo de 7 dias por exportação. Horários em Brasília.</div>
+          </div>
+        </div>
+        <div class="mb-3" id="bloco-escala">
+          <label class="form-label" for="id_escala">Escala do gráfico (PDF)</label>
+          <select class="form-select" id="id_escala" name="escala">
+            {% for minutos, rotulo, marcada in escalas %}
+              <option value="{{ minutos }}" {% if marcada %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">Cada ponto do gráfico é a média do intervalo. Com "Cada leitura" o gráfico usa todas as leituras e a linha toca o máximo e o mínimo reais. Só vale para o PDF.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Campos</label>
+          <div class="row">
+            <div class="col-12 col-md-6">
+              <div class="form-hint mb-2">Leituras (gravadas a cada 5 min)</div>
+              {% for campo, label, marcado in campos_leitura %}
+                <label class="form-check">
+                  <input class="form-check-input" type="checkbox" name="campos" value="{{ campo }}" {% if marcado %}checked{% endif %}>
+                  <span class="form-check-label">{{ label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="form-hint mb-2">Energia e demanda (a cada 5 min)</div>
+              {% for campo, label, marcado in campos_energia %}
+                <label class="form-check">
+                  <input class="form-check-input" type="checkbox" name="campos" value="{{ campo }}" {% if marcado %}checked{% endif %}>
+                  <span class="form-check-label">{{ label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notificacoes" value="1" {% if notificacoes %}checked{% endif %}>
+            <span class="form-check-label">Notificações</span>
+          </label>
+          <div class="form-hint">No PDF entram só os alertas abertos no período. No XLSX e no CSV entram todas as notificações, com a hora de normalização.</div>
+        </div>
+      </div>
+      <div class="card-footer text-end">
+        <a href="{% url 'home' %}" class="btn btn-link">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Exportar</button>
+      </div>
+    </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

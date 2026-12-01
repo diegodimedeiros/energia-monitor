@@ -1,0 +1,30 @@
+{% comment %}
+  Seta de tendência (big number) -- recebe `tendencia` (dict com direcao/
+  delta_pct, ou None quando não há leitura anterior pra comparar) e
+  `tamanho` (classe de font-size opcional, ex: "fs-5" -- sem isso, herda
+  o tamanho do texto ao redor, que é o comportamento original nos 5 stat
+  tiles do topo do dashboard).
+{% endcomment %}
+{% if tendencia.direcao == "up" %}
+  <span class="text-green d-inline-flex align-items-center lh-1 {{ tamanho }}">
+    <span class="visually-hidden">Aumentou </span>{{ tendencia.delta_pct|floatformat:2 }}%
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon ms-0 icon-sm">
+      <path d="M12 5l0 14"></path>
+      <path d="M18 11l-6 -6"></path>
+      <path d="M6 11l6 -6"></path>
+    </svg>
+  </span>
+{% elif tendencia.direcao == "down" %}
+  <span class="text-red d-inline-flex align-items-center lh-1 {{ tamanho }}">
+    <span class="visually-hidden">Diminuiu </span>{{ tendencia.delta_pct|floatformat:2 }}%
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon ms-0 icon-sm">
+      <path d="M12 5l0 14"></path>
+      <path d="M18 13l-6 6"></path>
+      <path d="M6 13l6 6"></path>
+    </svg>
+  </span>
+{% elif tendencia.direcao == "flat" %}
+  <span class="text-secondary d-inline-flex align-items-center lh-1 {{ tamanho }}">
+    <span class="visually-hidden">Sem variação</span>0%
+  </span>
+{% endif %}

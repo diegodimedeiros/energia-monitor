@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% comment %}
+  Aba "Alvo" do Export: monta uma regra (até 3 condições com E) e mostra/exporta
+  os dias ou leituras que bateram (ver AlvoView em core/urls.py).
+{% endcomment %}
+{% block title %}Export — Alvo{% endblock %}
+{% block page_title %}Export{% endblock %}
+
+{% block content %}
+<div class="row row-deck row-cards">
+  <div class="col-12 col-lg-8 mx-auto">
+    <div class="w-100">{# row-deck faz os filhos da coluna virarem flex: um invólucro mantém abas, formulário e resultado empilhados #}
+    {% include "painel/_export_abas.html" with aba="alvo" %}
+    <form class="card" method="get" novalidate>
+      <div class="card-header">
+        <h3 class="card-title">Buscar por condição</h3>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label" for="id_medidor">Medidor</label>
+          <select class="form-select" id="id_medidor" name="medidor" required>
+            {% for medidor in medidores_ativos %}
+              <option value="{{ medidor.medidor_id }}" {% if form.medidor == medidor.medidor_id %}selected{% endif %}>{{ medidor.nome_local }}</option>
+            {% empty %}
+              <option value="" disabled selected>Nenhum medidor ativo</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_inicio">Data/hora inicial</label>
+            <input type="datetime-local" class="form-control" id="id_inicio" name="inicio" value="{{ form.inicio }}" required>
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_fim">Data/hora final</label>
+            <input type="datetime-local" class="form-control" id="id_fim" name="fim" value="{{ form.fim }}" required>
+          </div>
+          <div class="col-12 mb-3">
+            <div class="form-hint">Período máximo de 5 anos. Horários em Brasília.</div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Condição</label>
+          {% for linha in linhas_condicao %}
+            <div class="row g-2 mb-2">
+              <div class="col-12 col-md-5">
+                <select class="form-select" name="campo{{ forloop.counter0 }}" aria-label="Campo da condição {{ forloop.counter }}">
+                  <option value="">{% if forloop.first %}Escolha o campo{% else %}— sem condição —{% endif %}</option>
+                  {% for campo, label in campos %}
+                    <option value="{{ campo }}" {% if linha.campo == campo %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-5 col-md-3">
+                <select class="form-select" name="op{{ forloop.counter0 }}" aria-label="Operador da condição {{ forloop.counter }}">
+                  {% for op in operadores %}
+                    <option value="{{ op }}" {% if linha.operador == op %}selected{% endif %}>{{ op }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-7 col-md-4">
+                <input type="text" inputmode="decimal" class="form-control" name="valor{{ forloop.counter0 }}" value="{{ linha.valor }}" placeholder="Valor, ex.: 401" aria-label="Valor da condição {{ forloop.counter }}">
+              </div>
+            </div>
+          {% endfor %}
+          <div class="form-hint">As condições se combinam com <b>E</b> (todas ao mesmo tempo). Use campos do mesmo grupo: leituras ou energia/demanda.</div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label">Resultado</label>
+            <label class="form-check">
+              <input class="form-check-input" type="radio" name="modo" value="dia" {% if modo != "leitura" %}checked{% endif %}>
+              <span class="form-check-label">Por dia (resumo)</span>
+            </label>
+            <label class="form-check">
+              <input class="form-check-input" type="radio" name="modo" value="leitura" {% if modo == "leitura" %}checked{% endif %}>
+              <span class="form-check-label">Cada leitura</span>
+            </label>
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_formato">Formato do arquivo</label>
+            <select class="form-select" id="id_formato" name="formato">
+              <option value="pdf" {% if formato == "pdf" %}selected{% endif %}>PDF</option>
+              <option value="xlsx" {% if formato == "xlsx" %}selected{% endif %}>XLSX</option>
+              <option value="csv" {% if formato == "csv" %}selected{% endif %}>CSV (.zip)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer text-end">
+        <button type="submit" name="acao" value="buscar" class="btn btn-primary">Buscar</button>
+        <button type="submit" name="acao" value="exportar" class="btn btn-outline-primary">Exportar</button>
+      </div>
+    </form>
+
+    {% if resultado %}
+      <div class="card mt-3">
+        <div class="card-header">
+          <h3 class="card-title">Resultado</h3>
+        </div>
+        <div class="card-body">
+          <p class="mb-1">Regra: <b>{{ resultado.resumo.regra }}</b></p>
+          <p class="mb-1"><b>{{ resultado.resumo.dias }}</b> dia(s) e <b>{{ resultado.resumo.leituras }}</b> leitura(s) bateram a regra, de {{ resultado.resumo.total_periodo }} leituras no período.</p>
+          <div class="form-hint">As leituras são gravadas a cada 5 minutos: um pico mais curto entre duas gravações não aparece.</div>
+        </div>
+        {% if resultado.linhas %}
+          <div class="table-responsive">
+            <table class="table table-sm table-vcenter card-table">
+              <thead>
+                <tr>{% for titulo in resultado.cabecalho %}<th>{{ titulo }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for linha in resultado.linhas %}
+                  <tr>{% for valor in linha %}<td>{{ valor }}</td>{% endfor %}</tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if resultado.cortado %}
+            <div class="card-footer text-secondary">Mostrando as primeiras {{ max_linhas_tela }} linhas. Use Exportar para ter todas.</div>
+          {% endif %}
+        {% else %}
+          <div class="card-body text-secondary border-top">Nenhuma leitura bateu a regra no período.</div>
+        {% endif %}
+      </div>
+    {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

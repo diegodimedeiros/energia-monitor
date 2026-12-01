@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Formulário de cadastro de medidor (adicionar/editar) -- persiste via
+  MedidorForm (ModelForm), ver MedidorFormView em core/urls.py. Remover
+  medidor fica só no Django admin, de propósito -- não replicado aqui.
+{% endcomment %}
+{% block title %}{% if modo == "editar" %}Editar medidor{% else %}Adicionar medidor{% endif %}{% endblock %}
+{% block page_title %}{% if modo == "editar" %}Editar medidor{% else %}Adicionar medidor{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row row-deck row-cards">
+  <div class="col-12 col-lg-8 mx-auto">
+    <form class="card" method="post" novalidate>
+      {% csrf_token %}
+      <div class="card-header">
+        <h3 class="card-title">{% if modo == "editar" %}Editar medidor{% else %}Novo medidor{% endif %}</h3>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_medidor_id">Identificador (slug)</label>
+            <input
+              type="text" class="form-control" id="id_medidor_id" name="medidor_id"
+              value="{{ medidor.medidor_id|default:'' }}" placeholder="qgbt-geral" required
+              {% if modo == "editar" %}readonly{% endif %}
+            >
+            {% if modo == "editar" %}
+              <div class="form-hint">Identificador não pode ser alterado depois de criado.</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_nome_local">Nome / local</label>
+            <input
+              type="text" class="form-control" id="id_nome_local" name="nome_local"
+              value="{{ medidor.nome_local|default:'' }}" placeholder="QGBT Geral" required
+            >
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_tipo">Tipo de medidor</label>
+            <select class="form-select" id="id_tipo" name="tipo" required>
+              <option value="ikron03" {% if medidor.tipo == "ikron03" %}selected{% endif %}>iKron-03</option>
+              <option value="multk2" {% if medidor.tipo == "multk2" %}selected{% endif %}>Mult-K Série 2</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label">Status</label>
+            <label class="form-check form-switch mt-2">
+              <input
+                class="form-check-input" type="checkbox" id="id_ativo" name="ativo"
+                {% if medidor.ativo|default:True %}checked{% endif %}
+              >
+              <span class="form-check-label">Ativo (entra na coleta)</span>
+            </label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_gateway_ip">IP do gateway</label>
+            <input
+              type="text" class="form-control" id="id_gateway_ip" name="gateway_ip"
+              value="{{ medidor.gateway_ip|default:'' }}" placeholder="192.168.0.10" required
+            >
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_gateway_porta">Porta do gateway</label>
+            <input
+              type="number" class="form-control" id="id_gateway_porta" name="gateway_porta"
+              value="{{ medidor.gateway_porta|default:502 }}" min="1" max="65535" required
+            >
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_slave_id">Slave ID (Modbus)</label>
+            <input
+              type="number" class="form-control" id="id_slave_id" name="slave_id"
+              value="{{ medidor.slave_id|default:'' }}" min="1" max="255" required
+            >
+          </div>
+          <div class="col-12 col-md-6 mb-3">
+            <label class="form-label" for="id_tl">TL <span class="text-secondary">(opcional)</span></label>
+            <input type="number" class="form-control" id="id_tl" name="tl" value="{{ medidor.tl|default:'' }}">
+          </div>
+        </div>
+      </div>
+      <div class="card-footer text-end">
+        <a href="{% url 'home' %}" class="btn btn-link">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+          {% if modo == "editar" %}Salvar alterações{% else %}Adicionar medidor{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Mesmo visual de templates/registration/login.html (Django, dashboard
+  interno) -- só troca form POST+sessão por fetch()+token (ver app.js),
+  já que aqui não existe sessão/cookie do Django, é um front estático
+  publicado no Cloudflare Pages.
+-->
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Monitor Energia</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <script src="assets/js/tabler-theme.min.js"></script>
+  <link rel="stylesheet" href="assets/css/tabler.min.css">
+</head>
+<body>
+  <main class="page page-center">
+    <div class="container container-tight py-4">
+      <div class="text-center mb-4">
+        <h1 class="d-flex align-items-center justify-content-center">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="#f59f00" class="me-2">
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M13 2l.018 .001l.016 .001l.083 .005l.011 .002h.011l.038 .009l.052 .008l.016 .006l.011 .001l.029 .011l.052 .014l.019 .009l.015 .004l.028 .014l.04 .017l.021 .012l.022 .01l.023 .015l.031 .017l.034 .024l.018 .011l.013 .012l.024 .017l.038 .034l.022 .017l.008 .01l.014 .012l.036 .041l.026 .027l.006 .009c.12 .147 .196 .322 .218 .513l.001 .012l.002 .041l.004 .064v6h5a1 1 0 0 1 .868 1.497l-.06 .091l-8 11c-.568 .783 -1.808 .38 -1.808 -.588v-6h-5a1 1 0 0 1 -.868 -1.497l.06 -.091l8 -11l.01 -.013l.018 -.024l.033 -.038l.018 -.022l.009 -.008l.013 -.014l.04 -.036l.028 -.026l.008 -.006a1 1 0 0 1 .402 -.199l.011 -.001l.027 -.005l.074 -.013l.011 -.001l.041 -.002z" />
+          </svg>
+          Monitor Energia
+        </h1>
+      </div>
+      <form class="card card-md" id="form-login" novalidate>
+        <div class="card-body">
+          <h2 class="h2 text-center mb-4">Entrar</h2>
+          <div class="alert alert-danger" id="erro-login" hidden></div>
+          <div class="mb-3">
+            <label class="form-label" for="id_username">Usuário</label>
+            <input type="text" name="username" id="id_username" class="form-control" autofocus required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="id_password">Senha</label>
+            <input type="password" name="password" id="id_password" class="form-control" required>
+          </div>
+          <!-- captcha Cloudflare Turnstile (renderizado em JS abaixo) -->
+          <div id="captcha" class="mb-2"></div>
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary w-100" id="botao-entrar">Entrar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="assets/js/tabler.min.js" defer></script>
+  <script src="config.js"></script>
+  <script src="assets/js/pagina-login.js"></script>
+  <!-- única exceção à regra de "sem script externo": o Turnstile só funciona
+       carregado da Cloudflare (igual reCAPTCHA) e se atualiza sozinho, então
+       não suporta SRI. Documentado em docs/SEGURANCA.md. -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=iniciarCaptcha" async defer></script>
+</body>
+</html>

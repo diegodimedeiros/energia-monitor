@@ -1,0 +1,227 @@
+{% load static %}<!doctype html>
+{% comment %}
+  data-bs-theme="dark" aqui é só o padrão pro 1º acesso (sem escolha salva
+  ainda) -- tabler-theme.min.js lê esse atributo como fallback do "auto"
+  (prioridade real: localStorage > este atributo > "auto" do script). Sem
+  isso, "auto" seguia a preferência do SO de quem acessa; o pedido foi
+  fixar dark sempre por padrão. Clicar no toggle troca e persiste em
+  localStorage normalmente, sem precisar mexer aqui de novo.
+{% endcomment %}
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Monitor Energia{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <script src="{% static 'js/tabler-theme.min.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/tabler.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+</head>
+<body>
+  <div class="page">
+      <header class="navbar navbar-expand-md d-print-none">
+        <div class="container-xl">
+          <!-- BEGIN NAVBAR TOGGLER -->
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle primary navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <!-- END NAVBAR TOGGLER -->
+
+          <!-- BEGIN NAVBAR LOGO -->
+          <h1 class="navbar-brand navbar-brand-autodark pe-0 pe-md-3">
+            <a href="{% url 'home' %}" class="d-flex align-items-center">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="#f59f00" class="me-2">
+                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                <path d="M13 2l.018 .001l.016 .001l.083 .005l.011 .002h.011l.038 .009l.052 .008l.016 .006l.011 .001l.029 .011l.052 .014l.019 .009l.015 .004l.028 .014l.04 .017l.021 .012l.022 .01l.023 .015l.031 .017l.034 .024l.018 .011l.013 .012l.024 .017l.038 .034l.022 .017l.008 .01l.014 .012l.036 .041l.026 .027l.006 .009c.12 .147 .196 .322 .218 .513l.001 .012l.002 .041l.004 .064v6h5a1 1 0 0 1 .868 1.497l-.06 .091l-8 11c-.568 .783 -1.808 .38 -1.808 -.588v-6h-5a1 1 0 0 1 -.868 -1.497l.06 -.091l8 -11l.01 -.013l.018 -.024l.033 -.038l.018 -.022l.009 -.008l.013 -.014l.04 -.036l.028 -.026l.008 -.006a1 1 0 0 1 .402 -.199l.011 -.001l.027 -.005l.074 -.013l.011 -.001l.041 -.002z" />
+              </svg>
+              Monitor Energia
+            </a>
+          </h1>
+          <!-- END NAVBAR LOGO -->
+
+          <!-- BEGIN NAVBAR ACTIONS -->
+          <div class="navbar-nav flex-row order-md-last">
+            <div class="d-none d-md-flex me-3">
+              <!-- BEGIN THEME TOGGLE -->
+              <div class="nav-item">
+                <a href="?theme=dark" class="nav-link px-0 hide-theme-dark" data-bs-toggle="tooltip" data-bs-placement="bottom" aria-label="Ativar modo escuro">
+                  <!-- Download SVG icon from http://tabler.io/icons/icon/moon -->
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">
+                    <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"></path>
+                  </svg>
+                </a>
+
+                <a href="?theme=light" class="nav-link px-0 hide-theme-light" data-bs-toggle="tooltip" data-bs-placement="bottom" aria-label="Ativar modo claro">
+                  <!-- Download SVG icon from http://tabler.io/icons/icon/sun -->
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">
+                    <path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"></path>
+                    <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"></path>
+                  </svg>
+                </a>
+              </div>
+              <!-- END THEME TOGGLE -->
+              {% comment %}
+              Sino de alertas na navbar removido -- duplicava o card "Notificações"
+              do dashboard (esse sim com os EventoMedidor reais).
+              {% endcomment %}
+            </div>
+
+            <!-- BEGIN USER MENU -->
+            <div class="nav-item dropdown">
+              <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-label="Abrir menu do usuário">
+                <span class="avatar avatar-sm">{{ user.get_username|first|upper }}</span>
+                <div class="d-none d-xl-block ps-2">
+                  <div>{{ user.get_username }}</div>
+                </div>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                <a class="dropdown-item" href="{% url 'admin:index' %}">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon dropdown-item-icon">
+                    <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"></path>
+                    <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path>
+                  </svg>
+                  Admin</a>
+                <div class="dropdown-divider"></div>
+                <form action="{% url 'logout' %}" method="post" class="px-3 py-1">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-link p-0 dropdown-item">Sair</button>
+                </form>
+              </div>
+            </div>
+            <!-- END USER MENU -->
+          </div>
+          <!-- END NAVBAR ACTIONS -->
+        </div>
+      </header>
+
+      <div class="navbar-expand-md">
+        <div class="collapse navbar-collapse" id="navbar-menu">
+          <div class="navbar">
+            <div class="container-xl">
+              <div class="row flex-column flex-md-row flex-fill align-items-center">
+                <div class="col">
+                  <nav aria-label="Primary">
+                    <ul class="navbar-nav">
+                      <li class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                        <a class="nav-link" href="{% url 'home' %}">
+                          <span class="nav-link-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                              <path d="M5 12l-2 0l9 -9l9 9l-2 0"/>
+                              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/>
+                              <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>
+                            </svg>
+                          </span>
+                          <span class="nav-link-title">Home</span>
+                        </a>
+                      </li>
+                      <li class="nav-item dropdown {% if request.resolver_match.url_name == 'status' or request.resolver_match.url_name == 'status_medidor' %}active{% endif %}">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-haspopup="true" aria-expanded="false">
+                          <span class="nav-link-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                              <path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/>
+                              <path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/>
+                              <path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/>
+                              <path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/>
+                            </svg>
+                          </span>
+                          <span class="nav-link-title">Dashboards</span>
+                        </a>
+                        <div class="dropdown-menu">
+                          {% for medidor in medidores_ativos %}
+                            <a class="dropdown-item {% if request.resolver_match.kwargs.medidor_id == medidor.medidor_id %}active{% endif %}" href="{% url 'status_medidor' medidor.medidor_id %}">{{ medidor.nome_local }}</a>
+                          {% empty %}
+                            <span class="dropdown-item disabled">Nenhum medidor ativo</span>
+                          {% endfor %}
+                        </div>
+                      </li>
+                      {% if request.user.is_staff %}
+                      <li class="nav-item dropdown {% if request.resolver_match.url_name == 'medidor_lista' or request.resolver_match.url_name == 'medidor_adicionar' or request.resolver_match.url_name == 'medidor_editar' %}active{% endif %}">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-haspopup="true" aria-expanded="false">
+                          <span class="nav-link-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                              <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>
+                              <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>
+                              <path d="M13.41 10.59l2.59 -2.59"/>
+                              <path d="M7 12a5 5 0 0 1 5 -5"/>
+                            </svg>
+                          </span>
+                          <span class="nav-link-title">Medidores</span>
+                        </a>
+                        {# Remover medidor fica só no Django admin, de propósito -- não replicado aqui. #}
+                        <div class="dropdown-menu">
+                          <a class="dropdown-item" href="{% url 'medidor_adicionar' %}">Adicionar medidor</a>
+                          <a class="dropdown-item" href="{% url 'medidor_lista' %}">Editar medidor</a>
+                        </div>
+                      </li>
+                      {% endif %}
+                      <li class="nav-item dropdown {% if request.resolver_match.url_name == 'webhook_adicionar' %}active{% endif %}">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-haspopup="true" aria-expanded="false">
+                          <span class="nav-link-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                              <path d="M4.876 13.61a4 4 0 1 0 6.124 3.39h6"/>
+                              <path d="M15.066 20.502a4 4 0 1 0 1.934 -7.502c-.706 0 -1.424 .179 -2 .5l-3 -5.5"/>
+                              <path d="M16 8a4 4 0 1 0 -8 0c0 1.506 .77 2.818 2 3.5l-3 5.5"/>
+                            </svg>
+                          </span>
+                          <span class="nav-link-title">Webhook</span>
+                        </a>
+                        {# Webhook de alarme é feature futura (ver spec) -- as páginas já existem, só não disparam nada de verdade. Remover fica só no Django admin, de propósito. #}
+                        <div class="dropdown-menu">
+                          <a class="dropdown-item" href="{% url 'webhook_adicionar' %}">Adicionar webhook</a>
+                        </div>
+                      </li>
+                      <li class="nav-item {% if request.resolver_match.url_name == 'export' or request.resolver_match.url_name == 'export_alvo' %}active{% endif %}">
+                        <a class="nav-link" href="{% url 'export' %}">
+                          <span class="nav-link-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/>
+                              <path d="M7 11l5 5l5 -5"/>
+                              <path d="M12 4l0 12"/>
+                            </svg>
+                          </span>
+                          <span class="nav-link-title">Export</span>
+                        </a>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <div class="page-wrapper">
+      <div class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="row g-2 align-items-center">
+            <div class="col">
+              <h2 class="page-title">{% block page_title %}{% endblock %}</h2>
+            </div>
+          </div>
+        </div>
+      </div>
+      <main class="page-body">
+        <div class="container-xl">
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible" role="alert">
+                {{ message }}
+                <a href="#" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></a>
+              </div>
+            {% endfor %}
+          {% endif %}
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="{% static 'js/tabler.min.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

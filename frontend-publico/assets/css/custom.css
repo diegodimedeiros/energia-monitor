@@ -1,0 +1,243 @@
+/* Ajustes próprios do projeto por cima do Tabler vendorizado. */
+
+/* Tema claro parecia "branco absoluto" (card e fundo da página
+   indistinguíveis) -- não é CSS quebrado nem faltando: o tabler.min.css
+   vendorizado (v1.5.1) já resolve --tblr-body-bg pro :root em modo claro
+   como var(--tblr-bg-surface-secondary) = --tblr-gray-50 (#f9fafb), só que
+   isso fica a ~1,5% de luminosidade do fundo do card (--tblr-bg-surface =
+   #fff) -- contraste real, só imperceptível a olho nu. tabler-dev/ neste
+   projeto é uma versão antiga (Bootstrap 4, tema "dashboard" pré
+   light-dark()) e não tem nenhuma variante de tema claro aplicável a este
+   sistema de variáveis -- nada pra "trocar" de lá. Sobe só o lado claro um
+   degrau (gray-50 -> gray-100) pra separar página de card; lado escuro
+   (gray-900, já com contraste bom) fica intocado. */
+:root {
+  --tblr-body-bg: light-dark(var(--tblr-gray-100), var(--tblr-gray-900));
+}
+
+/* Marca "Monitor Energia": Bootstrap sublinha qualquer <a> no hover por
+   padrão -- não fazia diferença enquanto a marca só tinha o ícone (SVG não
+   sublinha), mas passou a aparecer ao adicionar o texto ao lado. */
+.navbar-brand a,
+.navbar-brand a:hover,
+.navbar-brand a:focus {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Mini-stats do dashboard (Tensão/Corrente/etc.): efeito de "degrau" --
+   fundo um tom mais claro que o card + sombra visível, pra parecer que a
+   grandeza está levemente saltada em relação ao card. Duas correções em
+   cima da primeira tentativa:
+   1. bg-surface-secondary do Tabler é MAIS escura que o card no tema
+      escuro (gray-900 vs gray-800 do card) -- o oposto do pedido.
+   2. --tblr-box-shadow sozinha some no tema escuro: é uma sombra PRETA
+      (--tblr-shadow-color: #000) jogada sobre um card que já é escuro --
+      preto sobre escuro não aparece. Sombra sozinha não é confiável em
+      tema escuro; junto com uma borda clara sutil (sempre visível,
+      independente do fundo) o efeito de "saltado" fica garantido nos
+      dois temas. */
+/* card-status-top (barra colorida no topo dos cards de domínio) some
+   1px pra fora da borda arredondada do card por design do Tabler (cobre
+   a borda em vez de ficar por cima dela) -- só que sem overflow:hidden
+   no .card, esse 1px de sobra fica visível em vez de cortado pela
+   curva. Corta na marra só nos cards que têm a barra (:has evita
+   afetar dropdowns/menus de outros cards que dependem de overflow
+   visível). */
+.card:has(.card-status-top) {
+  overflow: hidden;
+}
+
+/* Badge "OK"/"ATENÇÃO"/"PROBLEMA"/"Adequada" do card Status geral --
+   maior que o teto da escala fs-* do Tabler (fs-1 = 1.5rem), pra virar
+   o elemento de destaque do card. Padding do Tabler é em `em` (relativo
+   à própria fonte do badge) -- só trocar o font-size não escalava a
+   caixa junto direito com palavras maiores ("Adequada" estourava pra
+   fora do fundo colorido); fixando --tblr-badge-padding-x/y em rem
+   (mesmas variáveis que o .badge do Tabler já lê) garante a caixa
+   certa independente do texto. */
+.badge-status-lg {
+  --tblr-badge-padding-x: 0.75rem;
+  --tblr-badge-padding-y: 0.4rem;
+  /* 2rem estourava quando o card ficou temporariamente com 20% de
+     largura (fase em que "Estado geral"/"Severidade" eram dois cards
+     separados); mantido em 1.5rem mesmo o card tendo voltado a 40% --
+     max-width/white-space seguem como rede de segurança se o card
+     encolher de novo no futuro. */
+  font-size: 1.5rem;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Card "Estado geral" -- badge (OK/Atenção/Problema/Sem dados) e o texto
+   embaixo mudam de tamanho conforme o conteúdo (texto de "última leitura
+   há X" varia de tamanho, por exemplo). Largura 100% e min-height fixo
+   evitam que o card pule de tamanho a cada atualização. */
+.status-badge-slot {
+  width: 100%;
+  min-height: 3rem;
+}
+
+.status-text-slot {
+  width: 100%;
+  min-height: 3.25rem;
+}
+
+/* Status geral / Alertas ativos (topo do dashboard) ficam numa linha
+   separada dos gauges, então o align-items-stretch do row-deck não
+   alcança os dois -- força a mesma altura mínima do card-body dos
+   gauges (180px de gauge + padding do card-body) na marra. */
+.card-body-min-gauge {
+  min-height: 180px;
+}
+
+/* Card "Notificações" (status.html) -- a lista cresce (até 20 itens, ver
+   StatusView.get_context_data). Sem isso, o card fica cada vez mais alto
+   e desalinha da linha (Estado geral / Severidade ao lado, altura fixa).
+   Trava a altura e rola por dentro em vez de esticar o card. */
+/* Cabeçalho do card "Notificações" mais baixo -- o padrão do Tabler
+   (--tblr-card-cap-padding-y: 1.25rem) fica alto sobrando espaço perto
+   do título curto "Notificações". */
+.card-header-compact {
+  --tblr-card-cap-padding-y: 0.75rem;
+}
+
+.card-body-scroll {
+  /* min-height:0 cancela o card-body-min-gauge (180px) que também está
+     nesse elemento -- aqui a altura é controlada só pelo max-height. */
+  min-height: 0;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* Card "Estado geral" (o "Severidade" foi removido -- duplicava a mesma
+   informação de Estado geral + Notificações, e ficava dessincronizado
+   porque ResultadoDiagnostico só grava a cada 5min enquanto EstadoMedidor
+   e EventoMedidor são ~tempo real). Volta aos 40% que o card ocupava
+   antes de existir a divisão em dois. 5 não divide certo em 12, então
+   col-md-4/5 não bate exato; força em % direto. */
+@media (min-width: 768px) {
+  .col-md-status-geral {
+    flex: 0 0 40%;
+    max-width: 40%;
+  }
+
+  .col-md-alertas-ativos {
+    flex: 0 0 60%;
+    max-width: 60%;
+  }
+}
+
+.stat-tile {
+  background-color: var(--tblr-bg-surface);
+  border: 1px solid light-dark(var(--tblr-gray-400), var(--tblr-gray-700));
+  box-shadow: 0 2px 6px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .5));
+}
+
+/* Ícone "i" de explicação nos títulos dos stat tiles do dashboard (ver
+   painel/_info_tooltip.html) -- cursor de ajuda deixa claro que dá pra
+   passar o mouse, sem precisar de texto extra tipo "(?)". */
+.info-tooltip-icon {
+  cursor: help;
+}
+
+/* Card "Série temporal" -- altura mínima antes do ApexCharts renderizar
+   (evita a página "pular" quando o gráfico aparece). */
+.chart-serie-temporal {
+  min-height: 300px;
+  transition: opacity .2s ease-out;
+}
+
+/* skeleton enquanto a 1ª série chega (placeholder do Tabler/Bootstrap) */
+.skeleton-grafico {
+  display: block;
+  height: 300px;
+  border-radius: var(--tblr-border-radius);
+}
+
+/* trocando período/grandeza com o gráfico já desenhado -- esmaece o
+   gráfico velho em vez de sumir com ele. */
+.chart-serie-temporal.carregando {
+  opacity: .4;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-serie-temporal {
+    transition: none;
+  }
+  .placeholder-glow .skeleton-grafico {
+    animation: none;
+  }
+}
+
+/* Sub-tiles dos cards de domínio (Tensão/Corrente/Potência/Energia) usam
+   col-6 sem breakpoint -- sempre 2 por linha, de propósito (comparar fases
+   lado a lado). Em celular isso sobra ~150-180px por tile pro número
+   grande (fs-2/fs-3) + unidade + seta de tendência, que ficava cortando/
+   sobrepondo. Só entra abaixo de 480px (nenhum breakpoint do Bootstrap
+   usado no resto do layout, ex: os cards viram col-md-6 em 768px) -- não
+   toca no desktop nem no tablet, só reduz fonte e permite quebra de linha
+   dentro do tile quando não cabe tudo numa linha só. */
+@media (max-width: 480px) {
+  .stat-tile.p-2 {
+    padding: 0.4rem !important;
+  }
+  .stat-tile .fs-2,
+  .stat-tile .fs-3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.25rem;
+    font-size: 1.15rem;
+  }
+  .card-body > .row.g-3 {
+    --tblr-gutter-x: 0.5rem;
+    --tblr-gutter-y: 0.5rem;
+  }
+  /* rodapé de progresso (desequilíbrio/carregamento do transformador) --
+     "Carregamento do transformador" é o rótulo mais longo dos três, não
+     cabia ao lado do percentual numa linha só em tela estreita. */
+  .mt-auto.pt-3 > .d-flex.justify-content-between {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+
+  /* Card "Série temporal" -- select de grandeza + 5 botões de período
+     (1h/6h/1d/7d/30d) lado a lado estourava a largura da tela ("30d"
+     cortando pra "3"). Empilha: dropdown em cima (largura cheia), botões
+     de período embaixo, distribuídos igualmente na linha. */
+  .card-header-serie-temporal {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .card-header-serie-temporal .card-actions {
+    margin-left: 0 !important;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .card-header-serie-temporal #serie-campo {
+    width: 100% !important;
+  }
+  .card-header-serie-temporal .btn-group {
+    display: flex;
+    width: 100%;
+  }
+  .card-header-serie-temporal .btn-group .btn {
+    flex: 1 1 0;
+    padding-inline: 0.25rem;
+  }
+}
+
+/* dashboard: antes inline no HTML (CSP sem estilo inline) */
+.chart-serie-temporal { min-height: 300px; }
+.tooltip-serie {
+  background: var(--tblr-bg-surface);
+  color: var(--tblr-body-color);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.tooltip-serie-valor { font-weight: 600; }
+.tooltip-serie-data { color: var(--tblr-secondary); }

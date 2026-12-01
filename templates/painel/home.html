@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+{% load painel_filtros %}
+{% comment %}
+  Visão geral da frota (saúde, lista de medidores, consumo agregado,
+  alertas ativos) -- dados reais via HomeView (core/urls.py). Layout
+  inspirado em padrões de dashboard de frota/SCADA (status count widgets
+  no topo, tabela de unidades como launcher, alertas sempre visíveis sem
+  scroll -- ver Fleetio "Default Widget Set" e ThingsBoard SCADA Energy).
+  O dashboard completo de cada medidor (grandezas, diagnóstico) fica em
+  painel/status.html.
+{% endcomment %}
+{% block title %}Home{% endblock %}
+{% block page_title %}Home{% endblock %}
+
+{% block content %}
+{% if not total_medidores %}
+<div class="alert alert-info">Nenhum medidor cadastrado ainda. <a href="{% url 'medidor_adicionar' %}">Cadastrar o primeiro</a>.</div>
+{% else %}
+{% if consumo_sparkline %}{{ consumo_sparkline|json_script:"consumo-agregado-sparkline-data" }}{% endif %}
+
+{# Saúde da frota -- o que precisa de atenção, visível sem scroll. #}
+<div class="row row-deck row-cards mb-2">
+  <div class="col-6 col-md-4">
+    <div class="card card-sm">
+      <div class="card-body">
+        <div class="subheader">Medidores ativos</div>
+        <div class="h1 mb-0">{{ total_medidores }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card card-sm">
+      <div class="card-body">
+        <div class="subheader">Alertas ativos</div>
+        <div class="h1 mb-0 {% if criticos_ativos %}text-danger{% elif eventos_ativos %}text-warning{% else %}text-success{% endif %}">
+          {{ eventos_ativos|length }}
+        </div>
+        {% if criticos_ativos %}<div class="text-secondary small">{{ criticos_ativos }} crítico{{ criticos_ativos|pluralize }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card card-sm">
+      <div class="card-body">
+        <div class="subheader">Estado geral</div>
+        {% if estado_frota == "ok" %}
+          <span class="badge bg-success-lt badge-status-lg">OK</span>
+        {% elif estado_frota == "atencao" %}
+          <span class="badge bg-warning-lt badge-status-lg">Atenção</span>
+        {% elif estado_frota == "problema" %}
+          <span class="badge bg-danger-lt badge-status-lg">Problema</span>
+        {% else %}
+          <span class="badge bg-secondary-lt badge-status-lg">Sem dados</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mb-2">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header card-header-compact">
+        <h3 class="card-title">Medidores</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Medidor</th>
+              <th>Potência ativa</th>
+              <th>Alertas</th>
+              <th>Última leitura</th>
+              <th class="w-1">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for linha in linhas_medidores %}
+              <tr>
+                <td>
+                  {% if linha.estado.estado == "ok" %}
+                    <span class="badge bg-success-lt">OK</span>
+                  {% elif linha.estado.estado == "atencao" %}
+                    <span class="badge bg-warning-lt">Atenção</span>
+                  {% elif linha.estado.estado == "problema" %}
+                    <span class="badge bg-danger-lt">Problema</span>
+                  {% else %}
+                    <span class="badge bg-secondary-lt">Sem dados</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="fw-medium">{{ linha.medidor.nome_local }}</div>
+                  <div class="text-secondary small">{{ linha.medidor.get_tipo_display }} — {{ linha.medidor.medidor_id }}</div>
+                </td>
+                <td class="text-secondary">
+                  {% if linha.leitura.potencia_ativa_trifasica is not None %}{{ linha.leitura.potencia_ativa_trifasica|kilo|floatformat:2 }} kW{% else %}—{% endif %}
+                </td>
+                <td>
+                  {% if linha.alertas_ativos %}
+                    <span class="badge bg-danger-lt">{{ linha.alertas_ativos }} ativo{{ linha.alertas_ativos|pluralize }}</span>
+                  {% else %}
+                    <span class="text-secondary small">nenhum</span>
+                  {% endif %}
+                </td>
+                <td class="text-secondary text-nowrap">
+                  {% if linha.estado %}há {{ linha.estado.atualizado_em|timesince }}{% else %}sem leitura ainda{% endif %}
+                </td>
+                <td class="w-1 text-nowrap">
+                  <a href="{% url 'status_medidor' linha.medidor.medidor_id %}" class="btn btn-sm">Abrir dashboard</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row row-deck row-cards">
+  <div class="col-12 col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="subheader">Consumo agregado agora</div>
+        <div class="d-flex align-items-baseline">
+          <div class="h1 mb-0 me-2">
+            {% if potencia_total_kw is not None %}{{ potencia_total_kw|floatformat:2 }} <small>kW</small>{% else %}--{% endif %}
+          </div>
+        </div>
+        {% if consumo_sparkline %}
+          <div id="sparkline-consumo-agregado" class="chart-sm mt-2"></div>
+        {% else %}
+          <div class="text-secondary mt-2">Soma da potência ativa instantânea dos medidores com leitura recente.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-8">
+    <div class="card">
+      <div class="card-header card-header-compact">
+        <h3 class="card-title">Alertas ativos</h3>
+      </div>
+      {% if eventos_ativos %}
+        <div class="table-responsive card-body-scroll">
+          <table class="table table-sm table-vcenter card-table">
+            <tbody>
+              {% for evento in eventos_ativos %}
+                <tr>
+                  <td class="w-1">
+                    {% if evento.severidade == "critica" %}
+                      <span class="status-dot bg-red d-inline-block"></span>
+                    {% elif evento.severidade == "precaria" %}
+                      <span class="status-dot bg-yellow d-inline-block"></span>
+                    {% else %}
+                      <span class="status-dot bg-blue d-inline-block"></span>
+                    {% endif %}
+                  </td>
+                  <td class="text-secondary">{{ evento.medidor.nome_local }}</td>
+                  <td>{{ evento.mensagem }}</td>
+                  <td class="text-secondary text-nowrap">{{ evento.timestamp_inicio|date:"H:i:s d/m/y" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="card-body text-secondary">Nenhum alerta ativo no momento.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/vendors/apexcharts.min.js' %}"></script>
+<script src="{% static 'js/monitoramento-gauges.js' %}" defer></script>
+{% endblock %}

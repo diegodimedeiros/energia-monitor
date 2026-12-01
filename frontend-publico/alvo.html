@@ -1,0 +1,133 @@
+<!doctype html>
+<!--
+  Espelho público de templates/painel/export.html e alvo.html (Django) -- mesmos
+  campos e regras; as opções vêm de /api/v1/export/opcoes/ e o arquivo é
+  gerado por /api/v1/export/ e /api/v1/alvo/. Script em assets/js (CSP).
+-->
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Export — Alvo — Monitor Energia</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <script src="assets/js/tabler-theme.min.js"></script>
+  <link rel="stylesheet" href="assets/css/tabler.min.css">
+  <link rel="stylesheet" href="assets/css/apexcharts.css">
+  <link rel="stylesheet" href="assets/css/custom.css">
+</head>
+<body>
+  <header class="navbar navbar-expand-md d-print-none">
+    <div class="container-xl">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Alternar navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <h1 class="navbar-brand navbar-brand-autodark pe-0 pe-md-3">
+        <a href="home.html" class="d-flex align-items-center">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="#f59f00" class="me-2">
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M13 2l.018 .001l.016 .001l.083 .005l.011 .002h.011l.038 .009l.052 .008l.016 .006l.011 .001l.029 .011l.052 .014l.019 .009l.015 .004l.028 .014l.04 .017l.021 .012l.022 .01l.023 .015l.031 .017l.034 .024l.018 .011l.013 .012l.024 .017l.038 .034l.022 .017l.008 .01l.014 .012l.036 .041l.026 .027l.006 .009c.12 .147 .196 .322 .218 .513l.001 .012l.002 .041l.004 .064v6h5a1 1 0 0 1 .868 1.497l-.06 .091l-8 11c-.568 .783 -1.808 .38 -1.808 -.588v-6h-5a1 1 0 0 1 -.868 -1.497l.06 -.091l8 -11l.01 -.013l.018 -.024l.033 -.038l.018 -.022l.009 -.008l.013 -.014l.04 -.036l.028 -.026l.008 -.006a1 1 0 0 1 .402 -.199l.011 -.001l.027 -.005l.074 -.013l.011 -.001l.041 -.002z" />
+          </svg>
+          Monitor Energia
+        </a>
+      </h1>
+      <div class="navbar-nav flex-row order-md-last">
+        <div class="d-none d-md-flex me-3">
+          <div class="nav-item">
+            <a href="?theme=dark" class="nav-link px-0 hide-theme-dark" aria-label="Ativar modo escuro">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"></path></svg>
+            </a>
+            <a href="?theme=light" class="nav-link px-0 hide-theme-light" aria-label="Ativar modo claro">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"></path><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"></path></svg>
+            </a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <button type="button" class="btn btn-sm" id="botao-sair">Sair</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div id="navbar-links"></div>
+  <div class="page-wrapper">
+    <div class="page-body">
+      <div class="container-xl">
+        <h2 class="mb-3">Export</h2>
+        <div class="row row-deck row-cards">
+          <div class="col-12 col-lg-8 mx-auto">
+            <div class="w-100">
+              <ul class="nav nav-tabs mb-3">
+                <li class="nav-item"><a class="nav-link" href="export.html">Exportar dados</a></li>
+                <li class="nav-item"><a class="nav-link active" href="alvo.html">Alvo</a></li>
+              </ul>
+              <div id="aviso" class="alert d-none" role="alert"></div>
+              <form class="card" id="form-alvo" novalidate>
+                <div class="card-header"><h3 class="card-title">Buscar por condição</h3></div>
+                <div class="card-body">
+                  <div class="mb-3">
+                    <label class="form-label" for="id_medidor">Medidor</label>
+                    <select class="form-select" id="id_medidor" name="medidor" required></select>
+                  </div>
+                  <div class="row">
+                    <div class="col-12 col-md-6 mb-3">
+                      <label class="form-label" for="id_inicio">Data/hora inicial</label>
+                      <input type="datetime-local" class="form-control" id="id_inicio" name="inicio" required>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                      <label class="form-label" for="id_fim">Data/hora final</label>
+                      <input type="datetime-local" class="form-control" id="id_fim" name="fim" required>
+                    </div>
+                    <div class="col-12 mb-3"><div class="form-hint">Período máximo de 5 anos. Horários em Brasília.</div></div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Condição</label>
+                    <div id="condicoes"></div>
+                    <div class="form-hint">As condições se combinam com <b>E</b> (todas ao mesmo tempo). Use campos do mesmo grupo: leituras ou energia/demanda.</div>
+                  </div>
+                  <div class="row">
+                    <div class="col-12 col-md-6 mb-3">
+                      <label class="form-label">Resultado</label>
+                      <label class="form-check"><input class="form-check-input" type="radio" name="modo" value="dia" checked><span class="form-check-label">Por dia (resumo)</span></label>
+                      <label class="form-check"><input class="form-check-input" type="radio" name="modo" value="leitura"><span class="form-check-label">Cada leitura</span></label>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                      <label class="form-label" for="id_formato">Formato do arquivo</label>
+                      <select class="form-select" id="id_formato" name="formato">
+                        <option value="pdf">PDF</option>
+                        <option value="xlsx">XLSX</option>
+                        <option value="csv">CSV (.zip)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="card-footer text-end">
+                  <button type="submit" class="btn btn-primary" id="botao-buscar" data-acao="buscar">Buscar</button>
+                  <button type="submit" class="btn btn-outline-primary" id="botao-exportar" data-acao="exportar">Exportar</button>
+                </div>
+              </form>
+              <div class="card mt-3" id="resultado" hidden>
+                <div class="card-header"><h3 class="card-title">Resultado</h3></div>
+                <div class="card-body">
+                  <p class="mb-1">Regra: <b id="res-regra"></b></p>
+                  <p class="mb-1" id="res-resumo"></p>
+                  <div class="form-hint">As leituras são gravadas a cada 5 minutos: um pico mais curto entre duas gravações não aparece.</div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-sm table-vcenter card-table">
+                    <thead><tr id="res-cabecalho"></tr></thead>
+                    <tbody id="res-linhas"></tbody>
+                  </table>
+                </div>
+                <div class="card-footer text-secondary" id="res-rodape" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="assets/js/tabler.min.js" defer></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="assets/js/pagina-alvo.js"></script>
+</body>
+</html>

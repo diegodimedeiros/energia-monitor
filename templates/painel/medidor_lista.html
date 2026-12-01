@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% comment %}Lista de medidores cadastrados via Medidor.objects.all().{% endcomment %}
+{% block title %}Medidores{% endblock %}
+{% block page_title %}Medidores{% endblock %}
+
+{% block content %}
+<div class="row row-deck row-cards">
+  <div class="col-12 col-lg-8 mx-auto">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Medidores cadastrados</h3>
+        <div class="card-actions">
+          <a href="{% url 'medidor_adicionar' %}" class="btn btn-primary">Adicionar medidor</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th>Nome / local</th>
+              <th>Identificador</th>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th class="w-1"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for medidor in medidores %}
+              <tr>
+                <td>{{ medidor.nome_local }}</td>
+                <td class="text-secondary">{{ medidor.medidor_id }}</td>
+                <td>{{ medidor.get_tipo_display }}</td>
+                <td>
+                  {% if medidor.ativo %}
+                    <span class="badge bg-success-lt">Ativo</span>
+                  {% else %}
+                    <span class="badge bg-secondary-lt">Inativo</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'medidor_editar' medidor.id %}" class="btn btn-sm">Editar</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-secondary text-center py-4">Nenhum medidor cadastrado ainda.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

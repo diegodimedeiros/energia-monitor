@@ -1,0 +1,240 @@
+# Isolamento (2026-10-13): quem comprometer um container não deve chegar à VM
+# nem aos outros sistemas dela. Todo serviço: sem capabilities, sem ganho de
+# privilégio (no-new-privileges), limite de memória/processos. Os expostos à
+# rede ainda têm o sistema de arquivos somente leitura.
+x-endurecido: &endurecido
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+# web/worker/beat: tudo o que o processo grava fica em memória (tmpfs) --
+# código e bibliotecas não podem ser alterados de dentro do container.
+x-app: &app
+  <<: *endurecido
+  restart: unless-stopped
+  build: .
+  env_file: .env
+  read_only: true
+  tmpfs:
+    - /tmp:uid=100,gid=101,mode=0700
+  mem_limit: 512m
+  pids_limit: 100
+
+services:
+  redis:
+    <<: *endurecido
+    # a imagem oficial sobe como root só pra ajustar dono do volume e cai pro
+    # usuário redis (gosu) -- precisa só destas capabilities pra isso.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    restart: unless-stopped
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # redis-cli lê daqui -- senha fora da linha de comando do healthcheck
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    mem_limit: 128m
+    pids_limit: 50
+    ports:
+      # bind só em loopback -- só o Django/Celery deste host consomem;
+      # 0.0.0.0 deixava o Redis alcançável pela rede inteira.
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -h 127.0.0.1 ping | grep -q PONG || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    <<: *endurecido
+    # mesmo caso do redis: entrypoint oficial ajusta o volume e cai pro
+    # usuário postgres.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    mem_limit: 512m
+    pids_limit: 200
+    restart: unless-stopped
+    image: postgres:16-alpine
+    environment:
+      # POSTGRES_USER/PASSWORD só valem na inicialização de um volume vazio
+      # -- como o volume (postgres_data) já existe com dados reais, trocar
+      # aqui não muda a role já criada. A troca de credencial (energia ->
+      # usuario_monitor) foi feita direto no banco rodando via ALTER ROLE, sem
+      # perder dado; isso aqui só garante que um volume novo (deploy do
+      # zero) já nasça com a credencial certa. Valores vêm do .env (Compose
+      # lê automaticamente) -- nunca hardcoded aqui, esse arquivo é versionado.
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: energia
+    ports:
+      # host 5432/5433/5434 já ocupadas por outros serviços do servidor
+      # compartilhado (DOCKERPRDSRV-CARACOL); 5435 é a primeira livre --
+      # mesma porta usada pelo legado (monitoramento_energia), que não
+      # roda mais nada em paralelo com este projeto.
+      # bind só em loopback -- mesmo motivo do redis acima: só o Django
+      # deste host precisa alcançar, não a rede inteira.
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d energia -h 127.0.0.1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    <<: *app
+    # tmpfs também em /app/staticfiles: o collectstatic do arranque grava lá,
+    # o resto do /app fica somente leitura.
+    tmpfs:
+      - /tmp:uid=100,gid=101,mode=0700
+      - /app/staticfiles:uid=100,gid=101,mode=0755
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 3 --control-socket /tmp/gunicorn.ctl"
+    environment: &app-env
+      # dentro da rede do compose os outros serviços são alcançados pelo
+      # nome (postgres/redis), não localhost:5435/6379 -- essas 2 portas
+      # publicadas em 127.0.0.1 são só pra processo rodando direto no host
+      # (ver core/settings/base.py).
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/energia
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      REDIS_CACHE_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      REDE_NGINX_CONFIAVEL: 10.0.200.0/28
+      REDE_TUNEL: 10.0.201.0/28
+      # manage.py cai em core.settings.development por padrão quando essa
+      # var não existe -- e development.py tem ALLOWED_HOSTS fixo no
+      # código, ignorando o do .env. production.py usa o ALLOWED_HOSTS
+      # dinâmico do base.py e força DEBUG=False.
+      DJANGO_SETTINGS_MODULE: core.settings.production
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks:
+      # default: fala com postgres/redis deste projeto.
+      # edge: só pra receber o túnel público (ver serviço tunnel).
+      # energia-proxy: rede SÓ entre o nginx compartilhado e este web (não
+      # a nginx-net, onde estão portainer, sigo_db e os outros sistemas --
+      # saiu de lá em 2026-10-13). alias monitoramento_app é o nome que o
+      # nginx.conf espera (proxy_pass http://monitoramento_app:8000).
+      default: {}
+      edge: {}
+      energia-proxy:
+        aliases:
+          - monitoramento_app
+
+  worker:
+    <<: *app
+    command: celery -A core worker --loglevel=INFO
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # sem porta HTTP pra checar -- confere se o processo do worker está de pé.
+    healthcheck:
+      test: ["CMD-SHELL", "ps -eo cmd= | grep -E 'celery.*worker' | grep -v grep > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  beat:
+    <<: *app
+    mem_limit: 256m
+    # agenda do beat em /tmp (único lugar gravável): é recalculada se sumir.
+    command: celery -A core beat --loglevel=INFO --schedule /tmp/celerybeat-schedule
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "ps -eo cmd= | grep -E 'celery.*beat' | grep -v grep > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # Acesso público (Cloudflare Pages -> API): Quick Tunnel anônimo, sem token
+  # e sem domínio (decisão de 14/09/2026). Substitui o serviço systemd da VM
+  # (scripts/tunnel-watchdog.sh), aposentado em 13/10/2026.
+  # Fica SÓ na rede edge (com o web e o publicador): não alcança postgres,
+  # redis nem a rede do nginx. Nunca colocar na energia-proxy -- o bloqueio
+  # de /admin, /medidores e /webhook (apps/api/middleware.py) libera quem
+  # chega por ela (REDE_NGINX_CONFIAVEL).
+  tunnel:
+    <<: *endurecido
+    restart: unless-stopped
+    image: cloudflare/cloudflared:2026.11.1
+    read_only: true
+    mem_limit: 128m
+    pids_limit: 50
+    # http2: a rede bloqueia QUIC/UDP 7844. Métricas em :2000 só dentro da
+    # rede edge (sem porta publicada) -- o tunnel-publisher lê /quicktunnel.
+    command: tunnel --no-autoupdate --protocol http2 --metrics 0.0.0.0:2000 --url http://web:8000
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "localhost:2000", "ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - edge
+
+  # Republica o frontend-publico no Pages quando a URL do túnel muda.
+  tunnel-publisher:
+    <<: *endurecido
+    restart: unless-stopped
+    build: ./deploy/tunnel-publisher
+    read_only: true
+    # /tmp: cópia do site a publicar; /home/node: cache e logs do wrangler.
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=0700
+      - /home/node:uid=1000,gid=1000,mode=0700
+    mem_limit: 512m
+    pids_limit: 100
+    environment:
+      CLOUDFLARE_API_TOKEN: ${TOKEN_API}
+      CLOUDFLARE_ACCOUNT_ID: ${ID_CLOUDFLARE}
+    volumes:
+      - ./frontend-publico:/site:ro
+    depends_on:
+      - tunnel
+    networks:
+      - edge
+
+volumes:
+  postgres_data:
+
+networks:
+  default: {}
+  # túnel público <-> web, separada da rede do banco/redis. Faixa fixa porque
+  # o Django reconhece quem veio do túnel por ela (REDE_TUNEL) e só libera /api/v1/.
+  edge:
+    ipam:
+      config:
+        - subnet: 10.0.201.0/28
+  # rede dedicada nginx <-> web, criada fora dos dois composes (nenhum
+  # depende do outro estar de pé):
+  #   docker network create --subnet 10.0.200.0/28 energia-proxy
+  # A faixa precisa bater com REDE_NGINX_CONFIAVEL acima.
+  energia-proxy:
+    external: true

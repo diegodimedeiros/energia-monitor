@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Formulário de cadastro de webhook -- placeholder visual. Webhook é
+  feature futura (ver docs/superpowers/specs/2026-09-12-migracao-coletor-django-design.md,
+  seção "Adiado"): o campo Configuracao.webhook_url já existe na spec,
+  mas nada dispara ainda. O POST aqui não persiste nada, só confirma a
+  intenção (ver WebhookFormView.post em core/urls.py). Remover fica só
+  no Django admin, de propósito -- não replicado aqui.
+{% endcomment %}
+{% block title %}Adicionar webhook{% endblock %}
+{% block page_title %}Adicionar webhook{% endblock %}
+
+{% block content %}
+<div class="row row-deck row-cards">
+  <div class="col-12 col-lg-8 mx-auto">
+    <form class="card" method="post" novalidate>
+      {% csrf_token %}
+      <div class="card-header">
+        <h3 class="card-title">Novo webhook</h3>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label" for="id_webhook_url">URL do webhook</label>
+          <div class="input-group">
+            <input
+              type="url" class="form-control" id="id_webhook_url" name="webhook_url"
+              placeholder="https://..."
+            >
+            <button
+              type="button" class="btn" id="btn-testar-webhook"
+              data-testar-url="{% url 'webhook_testar' %}"
+            >Testar conexão</button>
+          </div>
+          <div id="resultado-teste-webhook" class="form-hint mt-2"></div>
+          <div class="form-hint">
+            Disparado na transição de estado do medidor (ok → atenção → problema) —
+            feature futura, ainda não dispara nada de verdade. "Testar conexão" já
+            manda um payload de exemplo de verdade, pra você conferir se sua
+            automação/endpoint responde, mesmo antes de salvar o cadastro.
+          </div>
+        </div>
+      </div>
+      <div class="card-footer text-end">
+        <a href="{% url 'home' %}" class="btn btn-link">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Adicionar webhook</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row row-deck row-cards mt-3">
+  <div class="col-12 col-lg-8 mx-auto">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Exemplo do corpo enviado (JSON)</h3>
+      </div>
+      <div class="card-body">
+        <p class="text-secondary">
+          Enviado via <code>POST</code> a cada transição de estado do medidor
+          (ok → atenção → problema, ou vice-versa):
+        </p>
+        <pre class="bg-body-tertiary rounded p-3 mb-0"><code>{
+  "medidor_id": "qgbt-geral",
+  "nome_local": "QGBT Geral",
+  "estado": "problema",
+  "motivo": "subtensao",
+  "severidade": "critica",
+  "criticas": ["subtensao"],
+  "precarias": [],
+  "timestamp": "2026-09-12T14:30:00+00:00",
+  "link_dashboard": "https://.../dashboard/"
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/webhook-test.js' %}" defer></script>
+{% endblock %}

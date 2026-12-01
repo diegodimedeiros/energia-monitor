@@ -1,0 +1,83 @@
+# ambiente/segredo -- nunca versionados
+.venv/
+.env
+.env.*
+!.env.example
+
+# gerado em runtime, não em versionamento
+__pycache__/
+*.pyc
+*.sqlite3
+/media/
+/staticfiles/
+*.log
+celerybeat-schedule*
+
+# artefatos de teste/cobertura -- ferramenta, não código de aplicação
+.pytest_cache/
+.coverage
+htmlcov/
+
+# editor/SO -- preferência de cada máquina, não do projeto
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# cache local do wrangler (deploy do frontend-publico/ no Cloudflare Pages)
+/.wrangler/
+
+# tabler-dev é o repo fonte do Tabler (build tooling, docs, demos) usado só
+# como referência pra extrair assets HTML/CSS/JS — os assets que o projeto
+# realmente usa são vendorizados em static/, versionados normalmente.
+/tabler-dev/
+/.superpowers/
+
+# contexto e instruções locais (Claude Code, notas): nunca sobem
+/.docs/
+/.claude/
+CLAUDE.md
+/docs/
+
+# --- segurança: nada disto entra no repositório (reforço 2026-10-13) ---
+# segredos e credenciais em qualquer formato
+secrets/
+*.secret
+*.secrets
+credentials*.json
+*service-account*.json
+*.token
+.netrc
+.npmrc
+.pypirc
+# chaves e certificados
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+# backups, dumps e cópias de arquivos (podem conter .env ou dados reais)
+*.bak
+*.bak-*
+*.backup
+*.orig
+*.old
+*.sql
+*.sql.gz
+*.dump
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+/_backup_legado/
+# ferramentas locais
+node_modules/
+/.playwright-mcp/
+# configuração local de ferramentas de IA/editor (não é código do projeto)
+.claude/
+*.local.json
